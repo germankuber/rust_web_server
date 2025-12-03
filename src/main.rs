@@ -8,7 +8,15 @@ use std::sync::Arc;
 use std::thread;
 use log::{info, error};
 use router::Router;
-use handlers::{home::HomeHandler, about::AboutHandler, contact::ContactHandler, search::SearchHandler};
+use handlers::{
+    home::HomeHandler, 
+    about::AboutHandler, 
+    contact::ContactHandler, 
+    search::SearchHandler,
+    user_agent::UserAgentHandler,
+    headers::HeadersHandler,
+    accept::AcceptHandler
+};
 
 fn main() {
     env_logger::init();
@@ -27,6 +35,9 @@ fn main() {
     router.register("/about", AboutHandler);
     router.register("/contact", ContactHandler);
     router.register("/search", SearchHandler);
+    router.register("/user-agent", UserAgentHandler);
+    router.register("/headers", HeadersHandler);
+    router.register("/accept", AcceptHandler);
     
     let router = Arc::new(router);
 

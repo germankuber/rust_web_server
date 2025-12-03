@@ -101,23 +101,38 @@ pub struct HttpResponse {
     pub body: String,
 }
 
-pub fn parse_request(request_string: &str) -> anyhow::Result<HttpRequest> {
-    let parts: Vec<&str> = request_string.split(' ').collect();
-    
-    if parts.len() >= 3 {
-        let full_path = parts[1];
-        let url_parts = UrlParts::new(full_path);
-
-        HttpRequestBuilder::default()
-            .method(parts[0].to_string())
-            .path(url_parts.path)
-            .version(parts[2].to_string())
-            .query_params(url_parts.query_params)
-            .build()
-            .map_err(|e| anyhow::anyhow!("Failed to build request: {}", e))
-    } else {
-        Err(anyhow::anyhow!("Invalid request format: expected 3 parts, got {}", parts.len()))
+pub fn parse_request(request_lines: &[String]) -> anyhow::Result<HttpRequest> {
+    if request_lines.is_empty() {
+        return Err(anyhow::anyhow!("Empty request"));
     }
+
+    let request_line = &request_lines[0];
+    let parts: Vec<&str> = request_line.split(' ').collect();
+    
+    if parts.len() < 3 {
+        return Err(anyhow::anyhow!("Invalid request format: expected 3 parts, got {}", parts.len()));
+    }
+
+    let full_path = parts[1];
+    let url_parts = UrlParts::new(full_path);
+
+    let mut headers = HashMap::new();
+    for line in request_lines.iter().skip(1) {
+        if let Some(pos) = line.find(':') {
+            let key = line[..pos].trim().to_lowercase();
+            let value = line[pos + 1..].trim().to_string();
+            headers.insert(key, value);
+        }
+    }
+
+    HttpRequestBuilder::default()
+        .method(parts[0].to_string())
+        .path(url_parts.path)
+        .version(parts[2].to_string())
+        .query_params(url_parts.query_params)
+        .headers(headers)
+        .build()
+        .map_err(|e| anyhow::anyhow!("Failed to build request: {}", e))
 }
 
 pub fn build_response(status: StatusCode, body: &str) -> anyhow::Result<HttpResponse> {
