@@ -2,12 +2,11 @@ mod http;
 mod handler;
 mod handlers;
 mod router;
-mod thread_pool;
 
 use std::net::TcpListener;
 use std::sync::Arc;
+use std::thread;
 use router::Router;
-use thread_pool::ThreadPool;
 use handlers::{home::HomeHandler, about::AboutHandler, contact::ContactHandler};
 
 fn main() {
@@ -28,13 +27,11 @@ fn main() {
 
     println!("Server listening on 127.0.0.1:8080");
 
-    let pool = ThreadPool::new(4);
-
     for stream in listener.incoming() {
         match stream {
             Ok(stream) => {
                 let router = Arc::clone(&router);
-                pool.execute(move || {
+                thread::spawn(move || {
                     handler::handle_connection(stream, &router);
                 });
             }

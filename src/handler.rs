@@ -1,9 +1,10 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
+use std::sync::Arc;
 use crate::http::{parse_request, response_to_string};
 use crate::router::Router;
 
-pub fn handle_connection(mut stream: TcpStream, router: &Router) {
+pub fn handle_connection(mut stream: TcpStream, router: Arc<Router>) {
     println!("New connection established");
     
     let buf_reader = BufReader::new(&stream);
