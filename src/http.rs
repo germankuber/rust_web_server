@@ -7,6 +7,7 @@ pub struct HttpRequest {
     pub path: String,
     pub version: String,
     pub query_params: HashMap<String, String>,
+    pub headers: HashMap<String, String>,
 }
 
 pub struct UrlParts {
@@ -100,7 +101,7 @@ pub struct HttpResponse {
     pub body: String,
 }
 
-pub fn parse_request(request_string: &str) -> HttpRequest {
+pub fn parse_request(request_string: &str) -> anyhow::Result<HttpRequest> {
     let parts: Vec<&str> = request_string.split(' ').collect();
     
     if parts.len() >= 3 {
@@ -113,25 +114,19 @@ pub fn parse_request(request_string: &str) -> HttpRequest {
             .version(parts[2].to_string())
             .query_params(url_parts.query_params)
             .build()
-            .unwrap()
+            .map_err(|e| anyhow::anyhow!("Failed to build request: {}", e))
     } else {
-        HttpRequestBuilder::default()
-            .method(String::from("UNKNOWN"))
-            .path(String::from("/"))
-            .version(String::from("HTTP/1.1"))
-            .query_params(HashMap::new())
-            .build()
-            .unwrap()
+        Err(anyhow::anyhow!("Invalid request format: expected 3 parts, got {}", parts.len()))
     }
 }
 
-pub fn build_response(status: StatusCode, body: &str) -> HttpResponse {
+pub fn build_response(status: StatusCode, body: &str) -> anyhow::Result<HttpResponse> {
     HttpResponseBuilder::default()
         .status_code(status.code())
         .status_text(status.text().to_string())
         .body(body.to_string())
         .build()
-        .unwrap()
+        .map_err(|e| anyhow::anyhow!("Failed to build response: {}", e))
 }
 
 pub fn response_to_string(response: &HttpResponse) -> String {

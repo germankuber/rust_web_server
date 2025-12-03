@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use crate::http::{HttpRequest, HttpResponse, StatusCode};
 
 pub trait Handler: Send + Sync {
-    fn handle(&self, request: &HttpRequest) -> HttpResponse;
+    fn handle(&self, request: &HttpRequest) -> anyhow::Result<HttpResponse>;
 }
 
 pub struct Router {
@@ -20,7 +20,7 @@ impl Router {
         self.routes.insert(path.to_string(), Box::new(handler));
     }
 
-    pub fn handle_request(&self, request: &HttpRequest) -> HttpResponse {
+    pub fn handle_request(&self, request: &HttpRequest) -> anyhow::Result<HttpResponse> {
         match self.routes.get(&request.path) {
             Some(handler) => handler.handle(request),
             None => crate::http::build_response(StatusCode::NotFound, "404 - Page not found"),
