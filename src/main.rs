@@ -7,7 +7,7 @@ use std::net::TcpListener;
 use std::sync::Arc;
 use std::thread;
 use router::Router;
-use handlers::{home::HomeHandler, about::AboutHandler, contact::ContactHandler};
+use handlers::{home::HomeHandler, about::AboutHandler, contact::ContactHandler, search::SearchHandler};
 
 fn main() {
     let listener = match TcpListener::bind("127.0.0.1:8080") {
@@ -22,6 +22,7 @@ fn main() {
     router.register("/", HomeHandler);
     router.register("/about", AboutHandler);
     router.register("/contact", ContactHandler);
+    router.register("/search", SearchHandler);
     
     let router = Arc::new(router);
 
@@ -32,7 +33,7 @@ fn main() {
             Ok(stream) => {
                 let router = Arc::clone(&router);
                 thread::spawn(move || {
-                    handler::handle_connection(stream, &router);
+                    handler::handle_connection(stream, router);
                 });
             }
             Err(e) => {

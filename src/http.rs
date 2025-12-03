@@ -1,10 +1,72 @@
 use derive_builder::Builder;
+use std::collections::HashMap;
 
 #[derive(Builder, Debug)]
 pub struct HttpRequest {
     pub method: String,
     pub path: String,
     pub version: String,
+    pub query_params: HashMap<String, String>,
+}
+
+pub struct UrlParts {
+    pub path: String,
+    pub query_params: HashMap<String, String>,
+}
+
+impl UrlParts {
+    pub fn new(full_path: &str) -> Self {
+        let (path, query_params) = if let Some(index) = full_path.find('?') {
+            let (path, query_string) = full_path.split_at(index);
+            let query_string = &query_string[1..]; // Skip '?'
+            
+            let params: HashMap<String, String> = query_string
+                .split('&')
+                .filter_map(|pair| {
+                    let mut split = pair.split('=');
+                    let key = split.next()?;
+                    let value = split.next()?;
+                    Some((key.to_string(), Self::decode_url_component(value)))
+                })
+                .collect();
+            
+            (path.to_string(), params)
+        } else {
+            (full_path.to_string(), HashMap::new())
+        };
+
+        UrlParts {
+            path,
+            query_params,
+        }
+    }
+
+    fn decode_url_component(component: &str) -> String {
+        let mut decoded = String::with_capacity(component.len());
+        let mut chars = component.chars();
+        
+        while let Some(c) = chars.next() {
+            if c == '%' {
+                // Try to read two hex digits
+                let hex_str: String = chars.clone().take(2).collect();
+                if hex_str.len() == 2 {
+                    if let Ok(byte) = u8::from_str_radix(&hex_str, 16) {
+                        decoded.push(byte as char);
+                        // Consume the two hex characters from the iterator
+                        chars.next();
+                        chars.next();
+                        continue;
+                    }
+                }
+                decoded.push('%'); // If invalid hex, keep '%'
+            } else if c == '+' {
+                decoded.push(' ');
+            } else {
+                decoded.push(c);
+            }
+        }
+        decoded
+    }
 }
 
 pub enum StatusCode {
@@ -42,10 +104,14 @@ pub fn parse_request(request_string: &str) -> HttpRequest {
     let parts: Vec<&str> = request_string.split(' ').collect();
     
     if parts.len() >= 3 {
+        let full_path = parts[1];
+        let url_parts = UrlParts::new(full_path);
+
         HttpRequestBuilder::default()
             .method(parts[0].to_string())
-            .path(parts[1].to_string())
+            .path(url_parts.path)
             .version(parts[2].to_string())
+            .query_params(url_parts.query_params)
             .build()
             .unwrap()
     } else {
@@ -53,6 +119,7 @@ pub fn parse_request(request_string: &str) -> HttpRequest {
             .method(String::from("UNKNOWN"))
             .path(String::from("/"))
             .version(String::from("HTTP/1.1"))
+            .query_params(HashMap::new())
             .build()
             .unwrap()
     }
