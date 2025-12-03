@@ -7,6 +7,30 @@ pub struct HttpRequest {
     pub version: String,
 }
 
+pub enum StatusCode {
+    Ok,
+    NotFound,
+    InternalServerError,
+}
+
+impl StatusCode {
+    pub fn code(&self) -> u16 {
+        match self {
+            StatusCode::Ok => 200,
+            StatusCode::NotFound => 404,
+            StatusCode::InternalServerError => 500,
+        }
+    }
+
+    pub fn text(&self) -> &str {
+        match self {
+            StatusCode::Ok => "OK",
+            StatusCode::NotFound => "Not Found",
+            StatusCode::InternalServerError => "Internal Server Error",
+        }
+    }
+}
+
 #[derive(Builder, Debug)]
 pub struct HttpResponse {
     pub status_code: u16,
@@ -34,17 +58,10 @@ pub fn parse_request(request_string: &str) -> HttpRequest {
     }
 }
 
-pub fn build_response(code: u16, body: &str) -> HttpResponse {
-    let status_text = match code {
-        200 => "OK",
-        404 => "Not Found",
-        500 => "Internal Server Error",
-        _ => "Unknown",
-    };
-    
+pub fn build_response(status: StatusCode, body: &str) -> HttpResponse {
     HttpResponseBuilder::default()
-        .status_code(code)
-        .status_text(status_text.to_string())
+        .status_code(status.code())
+        .status_text(status.text().to_string())
         .body(body.to_string())
         .build()
         .unwrap()

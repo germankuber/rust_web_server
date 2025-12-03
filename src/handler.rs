@@ -1,8 +1,9 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
-use crate::http::{parse_request, build_response, response_to_string};
+use crate::http::{parse_request, response_to_string};
+use crate::router::Router;
 
-pub fn handle_connection(mut stream: TcpStream) {
+pub fn handle_connection(mut stream: TcpStream, router: &Router) {
     println!("New connection established");
     
     let buf_reader = BufReader::new(&stream);
@@ -19,12 +20,7 @@ pub fn handle_connection(mut stream: TcpStream) {
         println!("Method: {}, Path: {}, Version: {}", 
                  parsed_request.method, parsed_request.path, parsed_request.version);
         
-        let response = match parsed_request.path.as_str() {
-            "/" => build_response(200, "Welcome to the home page!"),
-            "/about" => build_response(200, "This is the about page"),
-            "/contact" => build_response(200, "Contact us at contact@example.com"),
-            _ => build_response(404, "404 - Page not found"),
-        };
+        let response = router.handle_request(&parsed_request);
         
         let response_string = response_to_string(&response);
         stream.write_all(response_string.as_bytes()).unwrap();
